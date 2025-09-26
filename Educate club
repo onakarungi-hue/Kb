@@ -1,0 +1,66 @@
+const { Client, LocalAuth } = require('whatsapp-web.js');
+const express = require('express');
+
+const PORT = process.env.PORT || 3000;
+const app = express();
+app.get('/', (req, res) => res.send('WhatsApp Bot running with device pairing'));
+app.listen(PORT, () => console.log(`HTTP server running on ${PORT}`));
+
+// create client with LocalAuth for session persistence
+const client = new Client({
+  authStrategy: new LocalAuth(),
+  puppeteer: {
+    headless: true,
+    args: ['--no-sandbox', '--disable-setuid-sandbox']
+  }
+});
+
+// When a pairing code is generated, print it in logs
+client.on('pairing_code', (pairingCode) => {
+  console.log(`📲 Your WhatsApp Pairing Code: ${pairingCode}`);
+  console.log('On your phone: WhatsApp > Linked Devices > Link with Phone Number > enter this code.');
+});
+
+client.on('ready', () => {
+  console.log('✅ WhatsApp client is ready and paired!');
+});
+
+// Menu text
+const MENU = `
+🌍 *Community Awareness Bot*
+1. conservation
+2. poverty
+3. disease
+4. illiteracy
+5. resources
+Type the number or keyword. Reply "help" for menu.
+`;
+
+const CONTENT = {
+  conservation: `🌱 *Conservation Tips*\n- Reduce, Reuse, Recycle\n- Plant native trees\n- Avoid single-use plastics\n- Community cleanups`,
+  poverty: `💡 *Controlling Poverty*\n- Support savings groups\n- Small income projects\n- Skills training\n- Cooperative marketing`,
+  disease: `🩺 *Disease Prevention*\n- Vaccination & hygiene\n- Safe water & sanitation\n- Mosquito nets\n- Early treatment`,
+  illiteracy: `📚 *Fighting Illiteracy*\n- Reading circles\n- Adult classes\n- Mobile learning\n- Partner with NGOs`,
+  resources: `📖 *Extra Resources*\nReply with:\n- workshop\n- poster\n- syllabus`
+};
+
+// Handle messages
+client.on('message', async msg => {
+  const text = msg.body.trim().toLowerCase();
+
+  if (['menu', 'help', 'start'].includes(text)) return msg.reply(MENU);
+  if (text === '1' || text.includes('conservation')) return msg.reply(CONTENT.conservation);
+  if (text === '2' || text.includes('poverty')) return msg.reply(CONTENT.poverty);
+  if (text === '3' || text.includes('disease')) return msg.reply(CONTENT.disease);
+  if (text === '4' || text.includes('illiteracy')) return msg.reply(CONTENT.illiteracy);
+  if (text === '5' || text.includes('resources')) return msg.reply(CONTENT.resources);
+
+  if (text === 'workshop') return msg.reply(`📝 *Workshop Plan*\n1. Intro\n2. Local challenges\n3. Actions\n4. Commitments`);
+  if (text === 'poster') return msg.reply(`🪧 *Poster*: "Protect trees 🌳, Keep water clean 💧, Waste to bin 🗑️"`);
+  if (text === 'syllabus') return msg.reply(`📒 *Basic Literacy (8 weeks)*\nWeek1 Letters\nWeek2 Words\n...`);
+
+  return msg.reply('❓ Unknown command. Type *menu* to see options.');
+});
+
+// Start client
+client.initialize();
